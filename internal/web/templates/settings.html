@@ -1,0 +1,105 @@
+{{define "content"}}
+<section class="card">
+	<h1>Configurações</h1>
+	<p class="muted">Visão somente leitura da configuração ativa. Segredos ficam exclusivamente no cofre e nunca são exibidos aqui.</p>
+</section>
+
+<section class="card">
+	<h2>Servidor</h2>
+	<dl class="kv">
+		<dt>Versão</dt>
+		<dd>{{if .Version}}{{.Version}}{{else}}dev{{end}}</dd>
+		<dt>Endereços de escuta</dt>
+		<dd>{{.Listen}}</dd>
+		<dt>Hosts permitidos</dt>
+		<dd>{{.AllowedHosts}}</dd>
+		<dt>URL pública</dt>
+		<dd>{{if .PublicURL}}{{.PublicURL}}{{else}}—{{end}}</dd>
+		<dt>TLS</dt>
+		<dd>{{if .TLSEnabled}}Ativado{{else}}Desativado{{end}}</dd>
+		<dt>Nível de log</dt>
+		<dd>{{.LogLevel}}</dd>
+	</dl>
+</section>
+
+<section class="card">
+	<h2>Triagem e IA</h2>
+	<dl class="kv">
+		<dt>Fuso horário</dt>
+		<dd>{{.Timezone}}</dd>
+		<dt>VIPs configurados</dt>
+		<dd>{{.VIPCount}}</dd>
+		<dt>Ollama URL</dt>
+		<dd>{{.OllamaURL}}</dd>
+		<dt>Modelo Ollama</dt>
+		<dd>{{.OllamaModel}}</dd>
+		<dt>Timeout IA</dt>
+		<dd>{{.AITimeout}}</dd>
+		<dt>Nuvem (opt-in)</dt>
+		<dd>{{if .CloudEnabled}}Ativada{{else}}Desativada{{end}}</dd>
+		<dt>OpenAI</dt>
+		<dd>{{if .OpenAIConfigured}}Configurado ({{.OpenAIModel}}){{else}}Não configurado{{end}}</dd>
+		<dt>Anthropic</dt>
+		<dd>{{if .AnthropicConfigured}}Configurado ({{.AnthropicModel}}){{else}}Não configurado{{end}}</dd>
+	</dl>
+</section>
+
+<section class="card">
+	<h2>Notificações</h2>
+	<dl class="kv field">
+		<dt>ntfy</dt>
+		<dd>{{if .NtfyConfigured}}{{.NtfyURL}} (tópico configurado){{else}}Não configurado{{end}}</dd>
+		<dt>Telegram</dt>
+		<dd>{{if .TelegramConfigured}}Configurado{{else}}Não configurado{{end}}</dd>
+		<dt>Desktop</dt>
+		<dd>{{if .DesktopNotify}}Ativado{{else}}Desativado{{end}}</dd>
+		<dt>Termux</dt>
+		<dd>{{if .TermuxNotify}}Ativado{{else}}Desativado{{end}}</dd>
+		<dt>Horário de silêncio</dt>
+		<dd>{{.QuietStart}} – {{.QuietEnd}}</dd>
+		<dt>Resumo diário</dt>
+		<dd>{{.DigestAt}}</dd>
+		<dt>Limite por hora</dt>
+		<dd>{{.MaxPerHour}}</dd>
+		<dt>Modo discreto</dt>
+		<dd>{{if .Discreet}}Ativado{{else}}Desativado{{end}}</dd>
+	</dl>
+	<form method="post" action="/configuracoes/notificacao-teste">
+		<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+		<button type="submit" class="btn btn-primary btn-sm">Enviar notificação de teste</button>
+	</form>
+	{{if .NotifyResults}}
+	<div class="field">
+		<h3>Resultado do teste por canal</h3>
+		<ul class="dl-list">
+			{{range .NotifyResults}}
+			<li class="dl-item">
+				<strong>{{.Channel}}</strong>
+				{{if .OK}}
+				<span class="pill pill-ok">Enviada</span>
+				{{else}}
+				<span class="pill pill-danger">Falhou: {{.Message}}</span>
+				{{end}}
+			</li>
+			{{end}}
+		</ul>
+	</div>
+	{{end}}
+</section>
+
+<section class="card">
+	<h2>Backup</h2>
+	<dl class="kv">
+		<dt>Intervalo</dt>
+		<dd>{{.BackupEvery}}</dd>
+		<dt>Diretório local</dt>
+		<dd>{{if .BackupLocalDir}}{{.BackupLocalDir}}{{else}}—{{end}}</dd>
+		<dt>Google Drive</dt>
+		<dd>{{if .BackupDrive}}Ativado ({{.BackupDriveRoot}}){{else}}Desativado{{end}}</dd>
+		<dt>Destinatário age</dt>
+		<dd>{{if .BackupRecipient}}{{.BackupRecipient}}{{else}}Não configurado{{end}}</dd>
+		<dt>Retenção</dt>
+		<dd>{{.BackupKeepWeekly}} semanais + {{.BackupKeepMonthly}} mensais</dd>
+	</dl>
+</section>
+{{end}}

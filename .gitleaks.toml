@@ -1,0 +1,17 @@
+# Configuração do gitleaks (varredura de segredos no histórico).
+# Usa as regras padrão e libera só os valores de fixture do projeto:
+# segredos de teste sempre começam com FAKE- ou CANARY- (docs/desenvolvimento.md).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fixtures de teste do Carteiro (FAKE-*, CANARY-*)"
+regexes = [
+  '''FAKE-[A-Za-z0-9_-]+''',
+  '''CANARY-[A-Za-z0-9_-]+''',
+  # Nomes de entradas do cofre em exemplos de config (telegram_token_ref = "notify/telegram"):
+  # apontam para o segredo, não são o segredo.
+  '''^(notify|ai|oauth|account)[/:][a-z0-9_./:-]+$''',
+  # JWTs sintéticos dos testes de redação (assinatura falsa fixa, payload canário).
+  '''eyJhbGciOiJIUzI1NiJ9\.[A-Za-z0-9_-]+\.SflKxwRJSMeKKF2QT4fwpMeJf36POk''',
+]

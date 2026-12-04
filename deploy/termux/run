@@ -1,0 +1,50 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Serviço runit do Carteiro no Termux (termux-services).
+#
+# Instalação:
+#   mkdir -p $PREFIX/var/service/carteiro/log
+#   cp deploy/termux/run     $PREFIX/var/service/carteiro/run
+#   cp deploy/termux/log/run $PREFIX/var/service/carteiro/log/run
+#   chmod +x $PREFIX/var/service/carteiro/run $PREFIX/var/service/carteiro/log/run
+#   sv-enable carteiro
+#
+# O binário fica em $HOME/bin/carteiro (copiado por scripts/termux-deploy.sh).
+exec 2>&1
+
+# Prefere o binário Android PIE (sem precisar ajustar o termux-exec).
+BIN="$HOME/bin/carteiro"
+if [ -x "$HOME/bin/carteiro-android-armv7" ]; then
+    BIN="$HOME/bin/carteiro-android-armv7"
+elif [ ! -x "$BIN" ] && [ -x "$HOME/bin/carteiro-linux-armv7" ]; then
+    BIN="$HOME/bin/carteiro-linux-armv7"
+fi
+
+# O binário estático (linux-armv7, ELF e_type=2 / ET_EXEC) não é PIE: o
+# termux-exec tentaria executá-lo pelo linker do Android ("unexpected e_type: 2").
+# Só exporta a variável para o binário linux-armv7; o build Android PIE (e_type=3)
+# roda sem ela.
+USE_DISABLE_LINKER=0
+case "$BIN" in
+    *-linux-armv7)
+        USE_DISABLE_LINKER=1
+        ;;
+    *)
+        if command -v od >/dev/null 2>&1 && [ -r "$BIN" ]; then
+            etype=$(od -An -tx1 -j16 -N1 "$BIN" 2>/dev/null | tr -d ' \n')
+            if [ "$etype" = "02" ]; then
+                USE_DISABLE_LINKER=1
+            fi
+        fi
+        ;;
+esac
+if [ "$USE_DISABLE_LINKER" = "1" ]; then
+    export TERMUX_EXEC__SYSTEM_LINKER_EXEC__MODE=disable
+fi
+
+# Orçamento de memória de um celular fraco (pico <= 150 MiB) e CPU fraca.
+export GOMEMLIMIT=120MiB
+export GODEBUG=madvdontneed=1  # devolve memória ao Android na hora (sem isso o RSS fica alto até haver pressão)
+export GOMAXPROCS=4
+
+# Não rode como root: o daemon recusa.
+exec nice -n 10 "$BIN" serve

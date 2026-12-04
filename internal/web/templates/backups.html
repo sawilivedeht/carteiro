@@ -1,0 +1,105 @@
+{{define "content"}}
+<section class="card">
+	<h1>Backups</h1>
+	<dl class="kv field">
+		<dt>Intervalo</dt>
+		<dd>{{.Every}}</dd>
+		<dt>Destino local</dt>
+		<dd>{{if .LocalDir}}{{.LocalDir}}{{else}}Não configurado{{end}}</dd>
+		<dt>Google Drive</dt>
+		<dd>{{if .DriveEnabled}}Ativado ({{.DriveRoot}}){{else}}Desativado{{end}}</dd>
+		<dt>Chave pública de backup</dt>
+		<dd>{{if .Recipient}}Configurada{{else}}Pendente{{end}}</dd>
+		<dt>Retenção</dt>
+		<dd>{{.KeepWeekly}} semanais + {{.KeepMonthly}} mensais</dd>
+	</dl>
+	<div class="row">
+		<form class="inline-form" method="post" action="/backups/executar">
+			<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+			<button type="submit" class="btn btn-primary btn-sm">Rodar agora</button>
+		</form>
+		<form class="inline-form" method="post" action="/backups/verificar">
+			<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+			<button type="submit" class="btn btn-sm">Verificar integridade</button>
+		</form>
+	</div>
+</section>
+
+<section class="card">
+	<h2>Execuções recentes</h2>
+	{{if .Runs}}
+	<div class="table-wrap">
+		<table>
+			<thead>
+				<tr>
+					<th>Início</th>
+					<th>Destino</th>
+					<th>Conta</th>
+					<th>Snapshot</th>
+					<th>Objetos</th>
+					<th>Enviados</th>
+					<th>Tamanho</th>
+					<th>Estado</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{range .Runs}}
+				<tr>
+					<td>{{fmtDateTime .StartedAt}}</td>
+					<td>{{.Target}}</td>
+					<td>{{.Account}}</td>
+					<td>{{.Snapshot}}</td>
+					<td>{{.Objects}}</td>
+					<td>{{.Uploaded}}</td>
+					<td>{{fmtBytes .Bytes}}</td>
+					<td>
+						<span class="pill{{if eq .Status "ok"}} pill-ok{{else if eq .Status "failed"}} pill-danger{{end}}">{{backupStatusLabel .Status}}</span>
+						{{if .Error}}<div class="muted">{{.Error}}</div>{{end}}
+					</td>
+				</tr>
+				{{end}}
+			</tbody>
+		</table>
+	</div>
+	{{else}}
+	<p class="muted">Nenhuma execução de backup registrada.</p>
+	{{end}}
+</section>
+
+<section class="card">
+	<h2>Verificações de integridade</h2>
+	{{if .Verifications}}
+	<div class="table-wrap">
+		<table>
+			<thead>
+				<tr>
+					<th>Data</th>
+					<th>Destino</th>
+					<th>Conta</th>
+					<th>Snapshot</th>
+					<th>Objetos conferidos</th>
+					<th>Resultado</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{range .Verifications}}
+				<tr>
+					<td>{{fmtDateTime .VerifiedAt}}</td>
+					<td>{{.Target}}</td>
+					<td>{{.Account}}</td>
+					<td>{{.Snapshot}}</td>
+					<td>{{.Checked}}</td>
+					<td>
+						<span class="pill{{if eq .Status "ok"}} pill-ok{{else if eq .Status "failed"}} pill-danger{{end}}">{{backupStatusLabel .Status}}</span>
+						{{if .Error}}<div class="muted">{{.Error}}</div>{{end}}
+					</td>
+				</tr>
+				{{end}}
+			</tbody>
+		</table>
+	</div>
+	{{else}}
+	<p class="muted">Nenhuma verificação de integridade registrada.</p>
+	{{end}}
+</section>
+{{end}}

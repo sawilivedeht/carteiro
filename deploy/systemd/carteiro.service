@@ -1,0 +1,47 @@
+# Unit de usuário do Carteiro (notebook).
+#
+# Instalação:
+#   install -Dm755 dist/carteiro-linux-amd64 ~/.local/bin/carteiro
+#   install -Dm644 deploy/systemd/carteiro.service ~/.config/systemd/user/carteiro.service
+#   mkdir -p -m 700 ~/.local/share/carteiro   # precisa existir (ReadWritePaths)
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now carteiro
+#   journalctl --user -u carteiro -f
+#
+# Se [backup] local_dir ficar fora de ~/.local/share/carteiro, acrescente o
+# caminho em ReadWritePaths.
+
+[Unit]
+Description=Carteiro: e-mails, prazos e backup cifrado
+Documentation=https://github.com/carteiro-app/carteiro
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/carteiro serve
+Restart=on-failure
+RestartSec=10s
+Environment=GOMEMLIMIT=400MiB
+
+# Hardening (§12 do plano).
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.local/share/carteiro
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=512M
+CPUWeight=50
+
+[Install]
+WantedBy=default.target

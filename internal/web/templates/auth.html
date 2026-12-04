@@ -1,0 +1,118 @@
+{{define "content"}}
+{{if eq .Mode "setup"}}
+<section class="card card-auth">
+	<h1>Configurar o Carteiro</h1>
+	{{if .SetupEnabled}}
+	<p class="muted">Crie a senha mestra do cofre. Ela protege senhas de app, tokens OAuth e os e-mails locais.</p>
+	<form method="post" action="/configurar">
+		<div class="field">
+			<label for="setup_token">Token de configuração</label>
+			<input id="setup_token" name="setup_token" type="text" required autocomplete="off" autofocus>
+			<p class="muted">Copie o token exibido no terminal ao iniciar o Carteiro (ou salvo no arquivo 0600 de configuração no diretório de dados).</p>
+		</div>
+		<div class="field">
+			<label for="passphrase">Senha mestra</label>
+			<input id="passphrase" name="passphrase" type="password" required autocomplete="new-password">
+		</div>
+		<div class="field">
+			<label for="confirm">Confirmar senha mestra</label>
+			<input id="confirm" name="confirm" type="password" required autocomplete="new-password">
+		</div>
+		<button type="submit" class="btn btn-primary">Criar cofre</button>
+	</form>
+	{{else}}
+	<p class="muted">A configuração inicial pela interface web está desabilitada.</p>
+	<p>Para inicializar o cofre com segurança, execute no terminal:</p>
+	<code class="code-box">carteiro init</code>
+	{{end}}
+</section>
+{{else if eq .Mode "setup_done"}}
+<section class="card">
+	<h1>Cofre criado — guarde estas chaves offline</h1>
+	<div class="alert alert-warn" role="alert">
+		<strong>Atenção:</strong> o código de recuperação e a chave privada de backup aparecem <strong>apenas uma vez</strong> e não são armazenados no servidor. Guarde ambos, junto com a chave pública de assinatura dos backups, em papel ou num gerenciador de senhas offline antes de continuar.
+	</div>
+	<div class="field">
+		<label>Código de recuperação do cofre</label>
+		<code class="code-box">{{.RecoveryCode}}</code>
+		<p><button type="button" class="btn btn-sm" data-copy="{{.RecoveryCode}}">Copiar código</button></p>
+	</div>
+	<div class="field">
+		<label>Identidade privada de backup (age — guarde offline)</label>
+		<code class="code-box">{{.BackupIdentity}}</code>
+		<p><button type="button" class="btn btn-sm" data-copy="{{.BackupIdentity}}">Copiar identidade</button></p>
+	</div>
+	<div class="field">
+		<label>Chave pública de assinatura dos backups (Ed25519 — guarde offline junto com a identidade)</label>
+		<code class="code-box">{{.SigningPublicKey}}</code>
+		<p><button type="button" class="btn btn-sm" data-copy="{{.SigningPublicKey}}">Copiar chave pública</button></p>
+		<p class="muted">Impressão digital: <code>{{.SigningKeyFingerprint}}</code>. Sem o aparelho, a restauração exige esta chave (<code>carteiro restore --signing-pubkey</code>) para provar que o backup é seu. Você pode revê-la depois com <code>carteiro backup key</code>.</p>
+	</div>
+	<div class="field">
+		<label>Destinatário público de backup (salvo nas configurações)</label>
+		<code class="code-box">{{.BackupRecipient}}</code>
+	</div>
+	<div class="row">
+		<a class="btn btn-primary" href="/contas">Adicionar primeira conta</a>
+		<a class="btn" href="/">Ir para a caixa</a>
+	</div>
+</section>
+{{else if eq .Mode "unlock"}}
+<section class="card card-auth">
+	<h1>Desbloquear Carteiro</h1>
+	<p class="muted">O cofre está trancado após a inicialização. Informe a senha mestra para destravar e entrar.</p>
+	<form method="post" action="/desbloquear">
+		{{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
+		<div class="field">
+			<label for="passphrase">Senha mestra</label>
+			<input id="passphrase" name="passphrase" type="password" required autocomplete="current-password" autofocus>
+		</div>
+		<button type="submit" class="btn btn-primary">Desbloquear</button>
+	</form>
+</section>
+{{else if eq .Mode "login"}}
+<section class="card card-auth">
+	<h1>Entrar no Carteiro</h1>
+	<form method="post" action="/entrar">
+		{{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
+		<div class="field">
+			<label for="passphrase">Senha mestra</label>
+			<input id="passphrase" name="passphrase" type="password" required autocomplete="current-password" autofocus>
+		</div>
+		<button type="submit" class="btn btn-primary">Entrar</button>
+	</form>
+</section>
+{{else if eq .Mode "action_confirm"}}
+<section class="card card-auth">
+	<h1>Confirmar ação</h1>
+	{{if .ActionInfo.Title}}<p><strong>{{.ActionInfo.Title}}</strong></p>{{end}}
+	<p>Ação solicitada: <strong>{{if .ActionInfo.Label}}{{.ActionInfo.Label}}{{else}}{{.ActionInfo.Action}}{{end}}</strong></p>
+	<p class="muted">Confirme abaixo para aplicar esta alteração. Apenas abrir o link não altera nenhum dado.</p>
+	<form method="post" action="/a/{{.ActionToken}}">
+		<button type="submit" class="btn btn-primary">Confirmar</button>
+		<a class="btn" href="/">Cancelar</a>
+	</form>
+</section>
+{{else if eq .Mode "action_done"}}
+<section class="card card-auth">
+	<h1>Ação concluída</h1>
+	<p>A alteração foi aplicada com sucesso.</p>
+	<a class="btn btn-primary" href="/prazos">Ver prazos</a>
+</section>
+{{else if eq .Mode "offline"}}
+<section class="card card-auth">
+	<h1>Sem conexão</h1>
+	<p class="muted">Não foi possível alcançar o servidor Carteiro. Verifique sua conexão com a Tailscale e tente novamente.</p>
+	<a class="btn" href="/">Tentar novamente</a>
+</section>
+{{else}}
+<section class="card card-auth">
+	<h1>{{.Title}}</h1>
+	<p>{{.Message}}</p>
+	<div class="row">
+		{{if .PrimaryURL}}<a class="btn btn-primary" href="{{.PrimaryURL}}">{{.PrimaryLabel}}</a>{{end}}
+		<a class="btn" href="/">Voltar</a>
+	</div>
+</section>
+{{end}}
+{{end}}

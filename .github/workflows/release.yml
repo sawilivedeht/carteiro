@@ -1,0 +1,40 @@
+name: Release
+
+# Publica os binários e o SHA256SUMS quando uma tag v* é enviada.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Binários
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write # cria a release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false # release nunca usa cache gravado por outro fluxo
+      - name: Testes
+        run: go test -race -count=1 ./...
+      - name: Binários e SHA256SUMS
+        run: |
+          ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" bash scripts/build.sh
+          test -s dist/carteiro-android-armv7
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Release (rascunho)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --draft --verify-tag --title "Carteiro $TAG" --notes-file CHANGELOG.md \
+            dist/carteiro-* dist/SHA256SUMS LICENSE THIRD_PARTY_NOTICES.md

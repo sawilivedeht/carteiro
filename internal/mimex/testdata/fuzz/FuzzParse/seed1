@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("From: a@example.com\r\nSubject: Teste\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nCorpo simples.\r\n")

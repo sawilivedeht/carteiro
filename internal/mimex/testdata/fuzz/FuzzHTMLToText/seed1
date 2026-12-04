@@ -1,0 +1,2 @@
+go test fuzz v1
+string("<div style=\"display:none\">oculto</div><p>Visivel <a href=\"https://example.com\">link</a></p>")

@@ -1,0 +1,173 @@
+{{define "content"}}
+<section class="card">
+	<h1>Prazos</h1>
+	<div class="row field">
+		<a class="btn btn-sm{{if eq .FilterKind ""}} btn-primary{{end}}" href="/prazos">Todos</a>
+		<a class="btn btn-sm{{if eq .FilterKind "pagamento"}} btn-primary{{end}}" href="/prazos?tipo=pagamento">Pagamento</a>
+		<a class="btn btn-sm{{if eq .FilterKind "entrega"}} btn-primary{{end}}" href="/prazos?tipo=entrega">Entrega</a>
+		<a class="btn btn-sm{{if eq .FilterKind "reuniao"}} btn-primary{{end}}" href="/prazos?tipo=reuniao">Reunião</a>
+		<a class="btn btn-sm{{if eq .FilterKind "resposta"}} btn-primary{{end}}" href="/prazos?tipo=resposta">Resposta</a>
+		<a class="btn btn-sm{{if eq .FilterKind "renovacao"}} btn-primary{{end}}" href="/prazos?tipo=renovacao">Renovação</a>
+		<a class="btn btn-sm{{if eq .FilterKind "outro"}} btn-primary{{end}}" href="/prazos?tipo=outro">Outro</a>
+	</div>
+</section>
+
+{{range .Buckets}}
+<section class="card">
+	<h2>{{.Title}} ({{len .Items}})</h2>
+	{{if .Items}}
+	<ul class="dl-list">
+		{{range .Items}}
+		<li class="dl-item">
+			<div>
+				<strong>{{.Title}}</strong>
+				<div class="muted">
+					<span class="pill">{{deadlineKindLabel .Kind}}</span>
+					{{fmtDeadline .DueAt .AllDay}}
+					{{if .AmountCents}} · {{fmtCents .AmountCents}}{{end}}
+					{{if .MessageID}} · <a href="/mensagem/{{.MessageID}}?de={{$.SelfURL}}">Ver e-mail</a>{{end}}
+					{{if eq .Status "snoozed"}} · <span class="pill">Adiado</span>{{end}}
+				</div>
+			</div>
+			{{if ne .Status "done"}}
+			<div class="row">
+				<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="tipo" value="{{$.FilterKind}}">
+					<input type="hidden" name="action" value="done">
+					<button type="submit" class="btn btn-sm" aria-label="Concluir prazo {{.Title}}">Concluir</button>
+				</form>
+				<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="tipo" value="{{$.FilterKind}}">
+					<input type="hidden" name="action" value="snooze_3h">
+					<button type="submit" class="btn btn-sm" aria-label="Adiar prazo {{.Title}} em 3 horas">+3h</button>
+				</form>
+				<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="tipo" value="{{$.FilterKind}}">
+					<input type="hidden" name="action" value="snooze_1d">
+					<button type="submit" class="btn btn-sm" aria-label="Adiar prazo {{.Title}} em 1 dia">+1d</button>
+				</form>
+				<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="tipo" value="{{$.FilterKind}}">
+					<input type="hidden" name="action" value="dismiss">
+					<button type="submit" class="btn btn-danger btn-sm" aria-label="Marcar {{.Title}} como não é prazo">Não é prazo</button>
+				</form>
+			</div>
+			{{else}}
+			<div class="row">
+				<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="tipo" value="{{$.FilterKind}}">
+					<input type="hidden" name="action" value="open">
+					<button type="submit" class="btn btn-sm" aria-label="Reabrir prazo {{.Title}}">Reabrir</button>
+				</form>
+			</div>
+			{{end}}
+		</li>
+		{{end}}
+	</ul>
+	{{else}}
+	<p class="muted">Nenhum prazo nesta faixa.</p>
+	{{end}}
+</section>
+{{end}}
+
+<section class="card">
+	<details>
+		<summary><strong>Descartados ({{len .Dismissed}})</strong></summary>
+		{{if .Dismissed}}
+		<ul class="dl-list">
+			{{range .Dismissed}}
+			<li class="dl-item">
+				<div>
+					<strong>{{.Title}}</strong>
+					<div class="muted">
+						<span class="pill">{{deadlineKindLabel .Kind}}</span>
+						{{fmtDeadline .DueAt .AllDay}}
+						{{if .AmountCents}} · {{fmtCents .AmountCents}}{{end}}
+						{{if .MessageID}} · <a href="/mensagem/{{.MessageID}}?de={{$.SelfURL}}">Ver e-mail</a>{{end}}
+					</div>
+				</div>
+				<div class="row">
+					<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+						<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+						<input type="hidden" name="tipo" value="{{$.FilterKind}}">
+						<input type="hidden" name="action" value="open">
+						<button type="submit" class="btn btn-sm" aria-label="Reabrir prazo {{.Title}}">Reabrir</button>
+					</form>
+				</div>
+			</li>
+			{{end}}
+		</ul>
+		{{else}}
+		<p class="muted">Nenhum prazo descartado recentemente.</p>
+		{{end}}
+	</details>
+</section>
+
+<section class="card">
+	<h2>Criar prazo manual</h2>
+	<form method="post" action="/prazos">
+		<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+		<input type="hidden" name="tipo" value="{{.FilterKind}}">
+		<div class="grid-2 field">
+			<div>
+				<label for="dl-title">Título</label>
+				<input id="dl-title" name="title" type="text" required placeholder="Ex.: Pagar aluguel">
+			</div>
+			<div>
+				<label for="dl-kind">Tipo</label>
+				<select id="dl-kind" name="kind">
+					<option value="pagamento">Pagamento</option>
+					<option value="entrega">Entrega</option>
+					<option value="reuniao">Reunião</option>
+					<option value="resposta">Resposta</option>
+					<option value="renovacao">Renovação</option>
+					<option value="outro">Outro</option>
+				</select>
+			</div>
+		</div>
+		<div class="grid-2 field">
+			<div>
+				<label for="dl-due">Data e hora</label>
+				<input id="dl-due" name="due_at" type="datetime-local" required>
+			</div>
+			<div>
+				<label for="dl-amount">Valor (R$, opcional)</label>
+				<input id="dl-amount" name="amount" type="text" placeholder="Ex.: 120,50">
+			</div>
+		</div>
+		<div class="row field">
+			<label class="check"><input type="checkbox" name="all_day" value="1"> Dia inteiro</label>
+			<button type="submit" class="btn btn-primary btn-sm">Adicionar prazo</button>
+		</div>
+	</form>
+</section>
+
+<section class="card">
+	<h2>Assinar agenda (.ics)</h2>
+	<p class="muted">Assine este link na agenda do celular para manter os prazos mesmo offline. O token substitui a sessão; rotacione se vazar.</p>
+	{{if .ICSURL}}
+	<div class="field">
+		<code class="code-box">{{.ICSURL}}</code>
+	</div>
+	<div class="row">
+		<button type="button" class="btn btn-sm" data-copy="{{.ICSURL}}">Copiar link .ics</button>
+		<form class="inline-form" method="post" action="/prazos/ics-rotacionar">
+			<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+			<input type="hidden" name="tipo" value="{{.FilterKind}}">
+			<button type="submit" class="btn btn-danger btn-sm">Rotacionar token .ics</button>
+		</form>
+	</div>
+	{{else}}
+	<form method="post" action="/prazos/ics-rotacionar">
+		<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+		<input type="hidden" name="tipo" value="{{.FilterKind}}">
+		<button type="submit" class="btn btn-primary btn-sm">Gerar link .ics</button>
+	</form>
+	{{end}}
+</section>
+{{end}}

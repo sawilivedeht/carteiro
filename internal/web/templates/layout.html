@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{if .Title}}{{.Title}} — {{end}}Carteiro</title>
+	<link rel="manifest" href="/manifest.webmanifest">
+	<link rel="stylesheet" href="/static/app.css">
+	{{if .CSRFToken}}<meta name="csrf-token" content="{{.CSRFToken}}">{{end}}
+</head>
+<body>
+{{if .Authenticated}}
+<header class="topbar">
+	<div class="topbar-inner">
+		<a class="brand" href="/">Carteiro</a>
+		<nav class="nav" aria-label="Navegação principal">
+			<a href="{{if .NavInboxURL}}{{.NavInboxURL}}{{else}}/{{end}}"{{if eq .ActiveNav "inbox"}} class="active" aria-current="page"{{end}}>Caixa</a>
+			<a href="/prazos"{{if eq .ActiveNav "deadlines"}} class="active" aria-current="page"{{end}}>Prazos</a>
+			<a href="/pastas"{{if eq .ActiveNav "folders"}} class="active" aria-current="page"{{end}}>Pastas</a>
+			<a href="/backups"{{if eq .ActiveNav "backups"}} class="active" aria-current="page"{{end}}>Backups</a>
+			<a href="/contas"{{if eq .ActiveNav "accounts"}} class="active" aria-current="page"{{end}}>Contas</a>
+			<a href="/configuracoes"{{if eq .ActiveNav "settings"}} class="active" aria-current="page"{{end}}>Configurações</a>
+			<form class="inline-form" method="post" action="/sair">
+				<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+				<button type="submit" class="btn btn-sm">Sair</button>
+			</form>
+		</nav>
+	</div>
+</header>
+{{end}}
+<main class="container">
+	{{if .Notice}}<div class="alert alert-ok" role="status">{{.Notice}}</div>{{end}}
+	{{if .Error}}<div class="alert alert-danger" role="alert">{{.Error}}</div>{{end}}
+	{{template "content" .}}
+</main>
+<footer class="container rodape">
+	<small>Carteiro é software livre (AGPL-3.0-or-later). <a href="https://github.com/carteiro-app/carteiro" rel="noopener noreferrer">Código-fonte</a></small>
+</footer>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+	"name": "Carteiro",
+	"short_name": "Carteiro",
+	"description": "Gerenciador pessoal de e-mail com triagem e prazos",
+	"lang": "pt-BR",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"background_color": "#0d1117",
+	"theme_color": "#161b22"
+}

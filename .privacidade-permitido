@@ -1,0 +1,46 @@
+# Valores que o hook de privacidade confunde com dados reais, um por linha (ver CONTRIBUTING.md).
+# Nada aqui é dado de pessoa: são domínios de empresas e órgãos, placeholders, nomes de referência do cofre e IPs
+# genéricos de teste.
+
+# Domínios que o dicionário da triagem conhece (internal/triage/dict.go); os testes precisam deles.
+@nubank.com.br
+@itau.com.br
+@bradesco.com.br
+@santander.com.br
+@bb.com.br
+@bancointer.com.br
+@c6bank.com.br
+@picpay.com
+@mercadopago.com.br
+@amazon.com.br
+@mercadolivre.com.br
+@magalu.com.br
+@aliexpress.com
+@americanas.com.br
+@voegol.com.br
+@voeazul.com.br
+@airbnb.com
+@decolar.com
+@123milhas.com
+@gov.br
+@unimed.coop.br
+@hapvida.com.br
+
+# Placeholders da documentação e da interface ("você", "seu").
+voce@gmail.com
+voce@yahoo.com
+voce@icloud.com
+voce@hotmail.com
+seu@outlook.com
+
+# Nomes de referência do cofre e prefixos de cifra (não são segredos).
+ai/openai
+notify/telegram
+system:age-identity
+carteiro/secret/v1|
+
+# IPs genéricos dos testes de rede (não são de nenhuma rede real).
+10.0.0.1
+10.0.0.2
+10.0.0.10
+10.0.0.53

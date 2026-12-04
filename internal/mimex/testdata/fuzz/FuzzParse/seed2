@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("From: a@example.com\r\nSubject: =?iso-8859-1?Q?Ol=E1?=\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b1\r\n\r\n--b1\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Oi</p>\r\n--b1\r\nContent-Disposition: attachment; filename=\"../../CON.txt\"\r\nContent-Transfer-Encoding: base64\r\n\r\nYWJjZA==\r\n--b1--\r\n")

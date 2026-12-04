@@ -1,0 +1,145 @@
+{{define "content"}}
+<section class="card">
+	<h1>Pastas</h1>
+	<div class="table-wrap">
+		<table>
+			<thead>
+				<tr>
+					<th>Pasta</th>
+					<th>Slug</th>
+					<th>Não lidas</th>
+					<th>Total</th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody>
+				{{range .Folders}}
+				<tr>
+					<td><strong>{{.Name}}</strong></td>
+					<td class="muted">{{.Slug}}</td>
+					<td>{{if .Unread}}<span class="pill pill-alta">{{.Unread}}</span>{{else}}0{{end}}</td>
+					<td>{{.Total}}</td>
+					<td><a class="btn btn-sm" href="/?pasta={{.Slug}}">Abrir</a></td>
+				</tr>
+				{{end}}
+			</tbody>
+		</table>
+	</div>
+	{{if .UnclassifiedTotal}}
+	<p class="muted">{{.UnclassifiedTotal}} mensagem(ns) ainda sem classificação{{if .UnclassifiedUnread}} ({{.UnclassifiedUnread}} não lida(s)){{end}} — visíveis na <a href="/">Caixa</a>.</p>
+	{{end}}
+</section>
+
+<section class="card" id="regras">
+	<h2>Regras determinísticas</h2>
+	<p class="muted">Regras têm precedência sobre o LLM e a heurística.</p>
+	{{if .Rules}}
+	<div class="table-wrap field">
+		<table>
+			<thead>
+				<tr>
+					<th>Nome</th>
+					<th>Condição</th>
+					<th>Ação</th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody>
+				{{range .Rules}}
+				<tr>
+					<td>{{if .Name}}{{.Name}}{{else}}Regra #{{.ID}}{{end}}</td>
+					<td>{{ruleFieldLabel .Field}} {{ruleOpLabel .Op}} <code>{{.Value}}</code></td>
+					<td>
+						{{if .Category}}<span class="pill">{{$.CategoryLabel .Category}}</span>{{end}}
+						{{if .Priority}}<span class="pill pill-{{priorityClass .Priority}}">{{priorityLabel .Priority}}</span>{{end}}
+						{{if .MarkBulk}}<span class="pill">Envio em massa</span>{{end}}
+						{{if .SkipAI}}<span class="pill">Pular IA</span>{{end}}
+					</td>
+					<td>
+						<form class="inline-form" method="post" action="/regras/{{.ID}}/apagar">
+							<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+							<button type="submit" class="btn btn-danger btn-sm">Apagar</button>
+						</form>
+					</td>
+				</tr>
+				{{end}}
+			</tbody>
+		</table>
+	</div>
+	{{else}}
+	<p class="muted">Nenhuma regra cadastrada.</p>
+	{{end}}
+
+	<h3>Nova regra</h3>
+	<form method="post" action="/regras">
+		<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+		<div class="grid-2 field">
+			<div>
+				<label for="rule-name">Nome (opcional)</label>
+				<input id="rule-name" name="name" type="text" placeholder="Ex.: Faturas do banco">
+			</div>
+			<div>
+				<label for="rule-account">Conta</label>
+				<select id="rule-account" name="account_id">
+					<option value="">Todas as contas</option>
+					{{range .Accounts}}
+					<option value="{{.ID}}">{{if .DisplayName}}{{.DisplayName}}{{else}}{{.Address}}{{end}}</option>
+					{{end}}
+				</select>
+			</div>
+		</div>
+		<div class="grid-2 field">
+			<div>
+				<label for="rule-field">Campo</label>
+				<select id="rule-field" name="field">
+					<option value="from">Remetente (e-mail)</option>
+					<option value="from_domain">Domínio do remetente</option>
+					<option value="to">Destinatário</option>
+					<option value="subject">Assunto</option>
+					<option value="list_id">List-Id</option>
+					<option value="body">Corpo</option>
+				</select>
+			</div>
+			<div>
+				<label for="rule-op">Comparação</label>
+				<select id="rule-op" name="op">
+					<option value="contains">Contém</option>
+					<option value="equals">Igual a</option>
+					<option value="prefix">Começa com</option>
+					<option value="suffix">Termina com</option>
+				</select>
+			</div>
+		</div>
+		<div class="field">
+			<label for="rule-value">Valor</label>
+			<input id="rule-value" name="value" type="text" required placeholder="Ex.: banco.example">
+		</div>
+		<div class="grid-2 field">
+			<div>
+				<label for="rule-cat">Mover para pasta</label>
+				<select id="rule-cat" name="category">
+					<option value="">Não alterar</option>
+					{{range .Categories}}
+					<option value="{{.Slug}}">{{.Name}}</option>
+					{{end}}
+				</select>
+			</div>
+			<div>
+				<label for="rule-prio">Prioridade</label>
+				<select id="rule-prio" name="priority">
+					<option value="">Não alterar</option>
+					<option value="urgente">Urgente</option>
+					<option value="alta">Alta</option>
+					<option value="normal">Normal</option>
+					<option value="baixa">Baixa</option>
+				</select>
+			</div>
+		</div>
+		<div class="row field">
+			<label class="check"><input type="checkbox" name="mark_bulk" value="1"> Marcar como envio em massa</label>
+			<label class="check"><input type="checkbox" name="skip_ai" value="1"> Pular IA</label>
+			<button type="submit" class="btn btn-primary btn-sm">Criar regra</button>
+		</div>
+	</form>
+</section>
+{{end}}

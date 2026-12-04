@@ -1,0 +1,185 @@
+{{define "content"}}
+<div class="row field">
+	<a class="btn btn-sm" href="{{.BackURL}}">← {{.BackLabel}}</a>
+	{{if .PrevURL}}<a class="btn btn-sm" href="{{.PrevURL}}">← Anterior</a>{{end}}
+	{{if .NextURL}}<a class="btn btn-sm" href="{{.NextURL}}">Próximo →</a>{{end}}
+	<form class="inline-form" method="post" action="/mensagem/{{.Message.ID}}/lido">
+		<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+		<input type="hidden" name="de" value="{{.ReturnTo}}">
+		<input type="hidden" name="seen" value="{{if .Message.Seen}}0{{else}}1{{end}}">
+		<button type="submit" class="btn btn-sm">{{if .Message.Seen}}Marcar como não lida{{else}}Marcar como lida{{end}}</button>
+	</form>
+</div>
+
+<section class="card">
+	<h1>{{if .Message.Subject}}{{.Message.Subject}}{{else}}(sem assunto){{end}}</h1>
+	<dl class="kv">
+		<dt>De</dt>
+		<dd>{{.Message.From.String}}</dd>
+		{{if .Message.To}}
+		<dt>Para</dt>
+		<dd>{{range $i, $a := .Message.To}}{{if $i}}, {{end}}{{$a.String}}{{end}}</dd>
+		{{end}}
+		{{if .Message.Cc}}
+		<dt>Cc</dt>
+		<dd>{{range $i, $a := .Message.Cc}}{{if $i}}, {{end}}{{$a.String}}{{end}}</dd>
+		{{end}}
+		<dt>Data</dt>
+		<dd>{{fmtDateTime .Message.Date}}</dd>
+		{{if .AccountLabel}}
+		<dt>Conta</dt>
+		<dd>{{.AccountLabel}}</dd>
+		{{end}}
+	</dl>
+</section>
+
+<section class="card">
+	<h2>Triagem e IA</h2>
+	<div class="row field">
+		<span class="pill">{{categoryName .Category}}</span>
+		<span class="pill pill-{{priorityClass .Priority}}">{{priorityLabel .Priority}}</span>
+		{{if .ClassSource}}<span class="pill">Origem: {{sourceLabel .ClassSource}}</span>{{end}}
+		{{if .Message.AIStatus}}<span class="pill">IA: {{aiStatusLabel .Message.AIStatus}}</span>{{end}}
+		<form class="inline-form" method="post" action="/mensagem/{{.Message.ID}}/reanalisar">
+			<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+			<input type="hidden" name="de" value="{{.ReturnTo}}">
+			<button type="submit" class="btn btn-sm">Refazer análise da IA</button>
+		</form>
+	</div>
+	{{if .Summary}}
+	<p>{{.Summary}}</p>
+	{{else}}
+	<p class="muted">Resumo ainda indisponível.</p>
+	{{end}}
+	{{if .ClassReason}}
+	<p class="muted">Motivo: {{.ClassReason}}</p>
+	{{end}}
+
+	<form method="post" action="/mensagem/{{.Message.ID}}/classificar">
+		<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+		<input type="hidden" name="de" value="{{.ReturnTo}}">
+		<div class="grid-2 field">
+			<div>
+				<label for="category">Pasta</label>
+				<select id="category" name="category">
+					{{range .Categories}}
+					<option value="{{.Slug}}"{{if eq $.Category .Slug}} selected{{end}}>{{.Name}}</option>
+					{{end}}
+				</select>
+			</div>
+			<div>
+				<label for="priority">Prioridade</label>
+				<select id="priority" name="priority">
+					<option value="urgente"{{if eq .PriorityStr "urgente"}} selected{{end}}>Urgente</option>
+					<option value="alta"{{if eq .PriorityStr "alta"}} selected{{end}}>Alta</option>
+					<option value="normal"{{if eq .PriorityStr "normal"}} selected{{end}}>Normal</option>
+					<option value="baixa"{{if eq .PriorityStr "baixa"}} selected{{end}}>Baixa</option>
+				</select>
+			</div>
+		</div>
+		<div class="row">
+			<button type="submit" class="btn btn-primary btn-sm">Salvar classificação</button>
+			<button type="submit" name="create_rule" value="1" class="btn btn-sm">Mover e criar regra</button>
+		</div>
+	</form>
+</section>
+
+{{if .Deadlines}}
+<section class="card">
+	<h2>Prazos detectados</h2>
+	<ul class="dl-list">
+		{{range .Deadlines}}
+		<li class="dl-item">
+			<div>
+				<strong>{{.Title}}</strong>
+				<div class="muted">
+					{{deadlineKindLabel .Kind}} · {{fmtDeadline .DueAt .AllDay}}
+					{{if .AmountCents}} · {{fmtCents .AmountCents}}{{end}}
+					· <span class="pill">{{deadlineStatusLabel .Status}}</span>
+				</div>
+				{{if .SourceQuote}}<div class="muted">Trecho: “{{.SourceQuote}}”</div>{{end}}
+			</div>
+			<div class="row">
+				{{if .Closed}}
+				<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="action" value="open">
+					<input type="hidden" name="next" value="{{$.SelfURL}}">
+					<button type="submit" class="btn btn-sm">Reabrir</button>
+				</form>
+				{{else}}
+				<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="action" value="done">
+					<input type="hidden" name="next" value="{{$.SelfURL}}">
+					<button type="submit" class="btn btn-sm">Concluir</button>
+				</form>
+				<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="action" value="snooze_3h">
+					<input type="hidden" name="next" value="{{$.SelfURL}}">
+					<button type="submit" class="btn btn-sm" aria-label="Adiar prazo {{.Title}} por 3 horas">Adiar +3h</button>
+				</form>
+				<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="action" value="snooze_1d">
+					<input type="hidden" name="next" value="{{$.SelfURL}}">
+					<button type="submit" class="btn btn-sm" aria-label="Adiar prazo {{.Title}} por 1 dia">Adiar +1d</button>
+				</form>
+				<form class="inline-form" method="post" action="/prazos/{{.ID}}/estado">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="action" value="dismiss">
+					<input type="hidden" name="next" value="{{$.SelfURL}}">
+					<button type="submit" class="btn btn-danger btn-sm">Não é prazo</button>
+				</form>
+				{{end}}
+			</div>
+		</li>
+		{{end}}
+	</ul>
+</section>
+{{end}}
+
+{{if .Extracts}}
+<section class="card">
+	<h2>Dados extraídos</h2>
+	<ul class="dl-list">
+		{{range .Extracts}}
+		<li class="dl-item">
+			<div>
+				<span class="pill">{{extractKindLabel .Kind}}</span>
+				<code class="code-box">{{.Value}}</code>
+			</div>
+			<button type="button" class="btn btn-sm" data-copy="{{.Value}}">Copiar</button>
+		</li>
+		{{end}}
+	</ul>
+</section>
+{{end}}
+
+<section class="card">
+	<h2>Corpo da mensagem</h2>
+	<p class="muted">Exibido em sandbox isolado. Scripts e imagens remotas permanecem bloqueados.</p>
+	<iframe class="email-body" sandbox="allow-popups allow-popups-to-escape-sandbox" src="/mensagem/{{.Message.ID}}/corpo" title="Corpo da mensagem" referrerpolicy="no-referrer"></iframe>
+</section>
+
+{{if .Attachments}}
+<section class="card">
+	<h2>Anexos</h2>
+	<ul class="dl-list">
+		{{range .Attachments}}
+		<li class="dl-item">
+			<div>
+				<strong>{{.SafeName}}</strong>
+				<span class="muted">({{.MIME}} · {{fmtBytes .Size}})</span>
+				{{if .Dangerous}}
+				<div class="alert alert-danger">Aviso: extensão potencialmente perigosa. Só abra se confiar plenamente no remetente.</div>
+				{{end}}
+			</div>
+			<a class="btn btn-sm" href="/anexo/{{$.Message.ID}}/{{.PartPath}}">Baixar</a>
+		</li>
+		{{end}}
+	</ul>
+</section>
+{{end}}
+{{end}}

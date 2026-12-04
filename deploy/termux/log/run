@@ -1,0 +1,7 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Logs do Carteiro via svlogd (rotação automática).
+# Os logs não contêm assunto, endereço nem corpo de e-mail (lista permitida).
+LOGDIR="$PREFIX/var/log/sv/carteiro"
+mkdir -p "$LOGDIR"
+chmod 700 "$LOGDIR"
+exec svlogd -tt "$LOGDIR"

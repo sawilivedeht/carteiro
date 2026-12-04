@@ -1,0 +1,2 @@
+go test fuzz v1
+string("<img src=\"https://evil.example/px.gif\" onerror=\"alert(1)\"><script>alert(2)</script><a href=\"javascript:alert(3)\">x</a>")

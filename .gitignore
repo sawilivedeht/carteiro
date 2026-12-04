@@ -1,0 +1,30 @@
+# Ferramentas locais
+.claude/
+.alethe/
+
+
+# Builds
+/dist/
+/bin/
+*.test
+*.prof
+*.out
+
+# Dados locais (nunca versionar)
+*.db
+*.db-wal
+*.db-shm
+/data/
+/tmp/
+.env
+*.age
+*.pem
+*.key
+config.local.toml
+
+# Editores
+.idea/
+.vscode/
+*.swp
+
+_ref/

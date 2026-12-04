@@ -1,0 +1,155 @@
+{{define "content"}}
+<section class="card">
+	<h1>Contas</h1>
+	{{if .Accounts}}
+	<div class="table-wrap">
+		<table>
+			<thead>
+				<tr>
+					<th>Conta</th>
+					<th>Provedor</th>
+					<th>Servidor IMAP</th>
+					<th>Estado</th>
+					<th>Ações</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{range .Accounts}}
+				<tr>
+					<td>
+						<strong>{{if .DisplayName}}{{.DisplayName}}{{else}}{{.Address}}{{end}}</strong>
+						<div class="muted">{{.Address}} ({{.Username}})</div>
+					</td>
+					<td>{{providerLabel .Provider}} · {{authKindLabel .AuthKind}}</td>
+					<td>{{.IMAPHost}}:{{.IMAPPort}}</td>
+					<td>
+						<span class="pill{{if eq .Status "active"}} pill-ok{{else if eq .Status "ok"}} pill-ok{{else if eq .Status "reauth_required"}} pill-danger{{else if eq .Status "auth_failed"}} pill-danger{{else if eq .Status "error"}} pill-danger{{end}}">{{accountStatusLabel .Status}}</span>
+						{{if not .Enabled}}<span class="pill">Desativada</span>{{end}}
+						{{if .AllowCloudAI}}<div class="muted">IA na nuvem permitida</div>{{end}}
+						{{if eq .Status "reauth_required"}}<div class="muted">Token expirado — reautorize a conta pelo terminal (<code>carteiro auth</code>).</div>{{end}}
+						{{if eq .Status "auth_failed"}}<div class="muted">Falha de autenticação IMAP — a sincronização está pausada. Informe uma nova senha de app abaixo para retomar.</div>{{end}}
+					</td>
+					<td>
+						<div class="row field">
+							<form class="inline-form" method="post" action="/contas/{{.ID}}/testar">
+								<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+								<button type="submit" class="btn btn-sm">Testar / Sincronizar</button>
+							</form>
+						</div>
+						{{if eq .AuthKind "app_password"}}
+						<details class="field"{{if eq .Status "auth_failed"}} open{{end}}>
+							<summary class="btn btn-sm">Trocar senha de app</summary>
+							<form method="post" action="/contas/{{.ID}}/senha" class="preset-help">
+								<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+								<div class="field">
+									<label for="acct-pass-{{.ID}}">Nova senha de app</label>
+									<input id="acct-pass-{{.ID}}" name="password" type="password" required autocomplete="off">
+								</div>
+								<button type="submit" class="btn btn-primary btn-sm">Salvar nova senha</button>
+							</form>
+						</details>
+						{{end}}
+						<details class="field">
+							<summary class="btn btn-sm">Opções</summary>
+							<form method="post" action="/contas/{{.ID}}/opcoes" class="preset-help">
+								<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+								<div class="field">
+									<label for="acct-name-{{.ID}}">Nome de exibição</label>
+									<input id="acct-name-{{.ID}}" name="display_name" type="text" value="{{.DisplayName}}" placeholder="Ex.: Pessoal">
+								</div>
+								<div class="field">
+									<label class="check"><input type="checkbox" name="allow_cloud_ai" value="1"{{if .AllowCloudAI}} checked{{end}}> Permitir IA na nuvem</label>
+								</div>
+								<div class="field">
+									<label class="check"><input type="checkbox" name="enabled" value="1"{{if .Enabled}} checked{{end}}> Conta ativa (sincronizar)</label>
+								</div>
+								<button type="submit" class="btn btn-primary btn-sm">Salvar opções</button>
+							</form>
+						</details>
+						<details>
+							<summary class="btn btn-danger btn-sm">Remover</summary>
+							<form method="post" action="/contas/{{.ID}}/remover" class="preset-help">
+								<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+								<p class="muted">Remover esta conta apaga todas as mensagens, resumos e prazos locais dela.</p>
+								<div class="field">
+									<label class="check"><input type="checkbox" name="confirmar" value="1" required> Confirmo remover <strong>{{.Address}}</strong></label>
+								</div>
+								<button type="submit" class="btn btn-danger btn-sm">Confirmar remoção</button>
+							</form>
+						</details>
+					</td>
+				</tr>
+				{{end}}
+			</tbody>
+		</table>
+	</div>
+	{{else}}
+	<p class="muted">Nenhuma conta cadastrada ainda.</p>
+	{{end}}
+</section>
+
+<section class="card">
+	<h2>Adicionar conta</h2>
+	<form method="post" action="/contas">
+		<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+		<div class="grid-2 field">
+			<div>
+				<label for="account-provider">Provedor</label>
+				<select id="account-provider" name="provider">
+					{{range .Presets}}
+					<option value="{{.Provider}}" data-host="{{.IMAPHost}}" data-port="{{.IMAPPort}}">{{.Name}}</option>
+					{{end}}
+				</select>
+			</div>
+			<div>
+				<label for="account-address">E-mail</label>
+				<input id="account-address" name="address" type="email" required placeholder="voce@exemplo.com">
+			</div>
+		</div>
+		<div class="grid-2 field">
+			<div>
+				<label for="account-display">Nome de exibição (opcional)</label>
+				<input id="account-display" name="display_name" type="text" placeholder="Ex.: Pessoal">
+			</div>
+			<div>
+				<label for="account-password">Senha de app</label>
+				<input id="account-password" name="password" type="password" required autocomplete="off">
+			</div>
+		</div>
+		<div class="grid-2 field">
+			<div>
+				<label for="account-imap-host">Servidor IMAP (opcional para presets)</label>
+				<input id="account-imap-host" name="imap_host" type="text" value="{{.DefaultHost}}" placeholder="imap.gmail.com">
+			</div>
+			<div>
+				<label for="account-imap-port">Porta IMAP</label>
+				<input id="account-imap-port" name="imap_port" type="number" min="1" max="65535" value="{{.DefaultPort}}" placeholder="993">
+			</div>
+		</div>
+		<div class="row field">
+			<label class="check"><input type="checkbox" name="allow_cloud_ai" value="1"> Permitir IA na nuvem para esta conta</label>
+			<button type="submit" class="btn btn-primary btn-sm">Adicionar conta</button>
+		</div>
+	</form>
+</section>
+
+<section class="card">
+	<h2>Ajuda por provedor</h2>
+	{{range .HelpPresets}}
+	<div class="preset-help">
+		<strong>{{.Name}}</strong>
+		{{if .IMAPHost}}<span class="muted"> — {{.IMAPHost}}:{{.IMAPPort}}</span>{{end}}
+		<p>{{.Help}}</p>
+		{{if eq .Provider "outlook"}}
+		<p>Para cadastrar e autorizar uma conta Outlook/Hotmail pelo terminal:</p>
+		<code class="code-box field">carteiro account add --provider outlook --address seu@outlook.com</code>
+		<code class="code-box">carteiro auth microsoft --account ID --client-id SEU_CLIENT_ID</code>
+		<p class="muted">O ID é o número mostrado por <code>carteiro account list</code>.</p>
+		{{end}}
+		{{if .AppPasswordURL}}
+		<p><a href="{{.AppPasswordURL}}" rel="noopener noreferrer" target="_blank">Abrir página de senha de app</a></p>
+		{{end}}
+	</div>
+	{{end}}
+</section>
+{{end}}

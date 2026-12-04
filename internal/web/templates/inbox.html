@@ -1,0 +1,92 @@
+{{define "content"}}
+<section class="card">
+	<form method="get" action="/">
+		<div class="filters">
+			<div>
+				<label for="q">Buscar</label>
+				<input id="q" name="q" type="search" value="{{.Query}}" placeholder="Assunto, remetente ou texto">
+			</div>
+			<div>
+				<label for="conta">Conta</label>
+				<select id="conta" name="conta">
+					<option value="">Todas</option>
+					{{range .Accounts}}
+					<option value="{{.ID}}"{{if eq $.FilterAccount .ID}} selected{{end}}>{{if .DisplayName}}{{.DisplayName}}{{else}}{{.Address}}{{end}}</option>
+					{{end}}
+				</select>
+			</div>
+			<div>
+				<label for="pasta">Pasta</label>
+				<select id="pasta" name="pasta">
+					<option value="">Todas</option>
+					{{range .Categories}}
+					<option value="{{.Slug}}"{{if eq $.FilterCategory .Slug}} selected{{end}}>{{.Name}}</option>
+					{{end}}
+				</select>
+			</div>
+			<div>
+				<label for="prioridade">Prioridade mínima</label>
+				<select id="prioridade" name="prioridade">
+					<option value="">Qualquer</option>
+					<option value="urgente"{{if eq .FilterPriority "urgente"}} selected{{end}}>Urgente</option>
+					<option value="alta"{{if eq .FilterPriority "alta"}} selected{{end}}>Alta+</option>
+					<option value="normal"{{if eq .FilterPriority "normal"}} selected{{end}}>Normal+</option>
+					<option value="baixa"{{if eq .FilterPriority "baixa"}} selected{{end}}>Baixa+</option>
+				</select>
+			</div>
+		</div>
+		<div class="row field">
+			<label class="check"><input type="checkbox" name="nao_lidos" value="1"{{if .FilterUnread}} checked{{end}}> Não lidos</label>
+			<label class="check"><input type="checkbox" name="com_prazo" value="1"{{if .FilterDeadline}} checked{{end}}> Com prazo</label>
+			<button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+			{{if .HasFilters}}<a class="btn btn-sm" href="/">Limpar</a>{{end}}
+		</div>
+	</form>
+</section>
+
+<section class="card">
+	{{if .Items}}
+	<ul class="msg-list">
+		{{range .Items}}
+		<li id="m{{.ID}}" class="msg-item{{if not .Seen}} unread{{end}}">
+			<div class="msg-head">
+				<span class="msg-from">{{if .From.Name}}{{.From.Name}}{{else}}{{.From.Email}}{{end}}</span>
+				<span class="muted">{{fmtDate .Date}}</span>
+			</div>
+			<a class="msg-subject" href="{{.URL}}">{{if .Subject}}{{.Subject}}{{else}}(sem assunto){{end}}</a>
+			{{if .Summary}}
+			<p class="msg-summary">{{.Summary}}</p>
+			{{else if .Snippet}}
+			<p class="msg-summary">{{.Snippet}}</p>
+			{{end}}
+			<div class="row">
+				{{if .AccountLabel}}<span class="pill">{{.AccountLabel}}</span>{{end}}
+				{{if .Category}}<span class="pill">{{categoryName .Category}}</span>{{end}}
+				<span class="pill pill-{{priorityClass .Priority}}">{{priorityLabel .Priority}}</span>
+				{{if .NextDeadline}}<span class="pill pill-prazo">Prazo: {{fmtDate .NextDeadline}}</span>{{end}}
+				{{if .HasAttachments}}<span class="pill">Anexo</span>{{end}}
+				<form class="inline-form msg-read-form" method="post" action="/mensagem/{{.ID}}/lido">
+					<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+					<input type="hidden" name="seen" value="{{if .Seen}}0{{else}}1{{end}}">
+					<input type="hidden" name="next" value="{{.ReadNextURL}}">
+					<button type="submit" class="btn btn-sm">{{if .Seen}}Marcar como não lida{{else}}Marcar como lida{{end}}</button>
+				</form>
+			</div>
+		</li>
+		{{end}}
+	</ul>
+	{{else if .HasCursor}}
+	<p class="muted">Não há mais mensagens nesta página.</p>
+	{{else if .HasFilters}}
+	<p class="muted">Nenhuma mensagem encontrada para os filtros selecionados.</p>
+	{{else}}
+	<p class="muted">Nenhuma mensagem sincronizada ainda.</p>
+	{{end}}
+	{{if or .HasCursor .NextPageURL}}
+	<div class="pager">
+		{{if .HasCursor}}<a class="btn btn-sm" href="{{.FirstPageURL}}">Primeira página</a>{{else}}<span></span>{{end}}
+		{{if .NextPageURL}}<a class="btn btn-primary btn-sm" href="{{.NextPageURL}}">Próxima página</a>{{end}}
+	</div>
+	{{end}}
+</section>
+{{end}}

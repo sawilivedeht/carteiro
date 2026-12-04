@@ -1,0 +1,134 @@
+# Carteiro: exemplo de configuração.
+#
+# Copie para ~/.config/carteiro/config.toml (no Termux, o mesmo caminho dentro
+# de $HOME) e ajuste. Confira com:  carteiro config check
+#
+# SEGREDOS NUNCA VÃO NESTE ARQUIVO. Senhas, tokens e chaves de API ficam no
+# cofre cifrado; aqui só entram referências (campos terminados em _ref), por
+# exemplo api_key_ref = "ai/openai", e o valor vai para o cofre com
+#   carteiro secret set ai/openai
+# Chaves desconhecidas são recusadas.
+#
+# Horários vão entre aspas ("22:00"). Durações aceitam "30m", "168h" ou "7d".
+
+[server]
+# Endereços em que a interface web escuta. Só loopback e o IP da Tailscale
+# (100.64.0.0/10) são aceitos; qualquer outro exige allow_any_bind = true.
+listen = ["127.0.0.1:8765"]
+# Exemplo com a Tailscale (descubra o IP com `tailscale ip -4`):
+# listen = ["127.0.0.1:8765", "100.101.102.103:8765"]
+
+# Valores de Host aceitos (proteção contra DNS rebinding). Vazio = derivado
+# de listen (inclui localhost:porta) e do host de public_url.
+# allowed_hosts = ["127.0.0.1:8765", "localhost:8765", "meu-pc.tailnet-xyz.ts.net:8765"]
+
+# URL pela qual os seus aparelhos chegam ao Carteiro (usada nos links dos
+# avisos e no feed .ics).
+# public_url = "http://meu-pc.tailnet-xyz.ts.net:8765"
+
+# HTTPS opcional (sem ele não há PWA). Os dois campos vêm juntos.
+# tls_cert = "~/.config/carteiro/tls/cert.pem"
+# tls_key  = "~/.config/carteiro/tls/key.pem"
+
+# Escutar fora do loopback e da Tailscale (ex.: 0.0.0.0). Não recomendado.
+allow_any_bind = false
+
+[data]
+# Diretório de dados (banco, blobs cifrados, cofre). Precisa ser 0700: o
+# daemon recusa iniciar se estiver legível por outros.
+# Padrão: ~/.local/share/carteiro
+# dir = "~/.local/share/carteiro"
+
+[network]
+# Servidores DNS de reserva, usados só quando não existe /etc/resolv.conf nem
+# $PREFIX/etc/resolv.conf (caso de alguns Androids).
+dns_fallback = ["1.1.1.1:53", "9.9.9.9:53"]
+
+[sync]
+# A primeira sincronização baixa só os últimos N dias; o resto vem depois,
+# em segundo plano.
+initial_days = 14
+# Conexões IMAP simultâneas por conta (2 a 10; os provedores limitam).
+max_conns_per_account = 2
+# Mensagens maiores que isto (em MiB) não são baixadas.
+max_message_mb = 50
+
+[triage]
+# Fuso usado para interpretar prazos ("vence dia 10", "amanhã às 14h").
+timezone = "America/Sao_Paulo"
+# Remetentes VIP: prioridade mínima "alta". Endereços ou "@dominio".
+vips = []
+# vips = ["chefe@empresa.example", "@escola.example"]
+
+[ai]
+# Ollama local (padrão 127.0.0.1:11434); pode apontar para outra máquina pela
+# Tailscale. Vazio = só a camada determinística.
+ollama_url = "http://127.0.0.1:11434"
+ollama_model = "gemma4:26b"
+# Raciocínio do modelo (thinking). Sem esta linha vale o padrão do modelo (o
+# gemma4 raciocina). Com false, a resposta sai bem mais rápida, mas a prioridade
+# e os urgentes tendem a sair piores. Não use com modelos sem raciocínio.
+# ollama_think = false
+# Só e-mails dos últimos N dias vão ao modelo (0 = todos). Os mais antigos ficam
+# com a classificação por regras: sem isto, o histórico inteiro ocuparia a GPU
+# por dias e atrasaria os e-mails novos.
+max_age_days = 30
+# Tempo máximo de uma chamada ao modelo.
+timeout = "6m"
+# Nuvem desligada por padrão. Mesmo ligada, só contas com opt-in a usam,
+# sempre com redação de dados e nunca com anexos.
+cloud_enabled = false
+
+[ai.openai]
+# Qualquer API compatível com a da OpenAI.
+base_url = "https://api.openai.com/v1"
+model = ""
+api_key_ref = ""
+
+[ai.anthropic]
+base_url = "https://api.anthropic.com"
+model = ""
+api_key_ref = ""
+
+[notify]
+# ntfy: prefira um servidor próprio ou um tópico aleatório longo.
+ntfy_url = "https://ntfy.sh"
+ntfy_topic = ""
+ntfy_token_ref = ""
+# Telegram (bot próprio): o token fica no cofre.
+telegram_token_ref = ""
+telegram_chat_id = ""
+# notify-send (notebook) e termux-notification (precisa do Termux:API).
+desktop = false
+termux = false
+# Horário de silêncio (só urgências críticas passam) e resumo diário.
+quiet_start = "22:00"
+quiet_end = "07:30"
+digest_at = "08:30"
+# Avisos avulsos por hora; o excedente é agrupado.
+max_per_hour = 3
+# Avisos discretos: sem valores nem remetente no texto da notificação.
+discreet = true
+
+[backup]
+# Intervalo entre backups (com recuperação do atraso se o aparelho ficou
+# desligado).
+every = "168h"
+# Destino local. Padrão: <data>/backup. Prefira outro disco ou cartão.
+# local_dir = "/mnt/backup/carteiro"
+# Google Drive (escopo drive.file: o app só enxerga o que ele criou).
+drive_enabled = false
+drive_root = "Carteiro"
+# Envios simultâneos ao Drive (1 a 8). Diminua se a sua internet engasgar.
+drive_parallel = 4
+# Chave PÚBLICA age de backup (age1...). Deixe vazio: "carteiro init" gera o
+# par automaticamente e grava a chave pública no banco (só preencha aqui se
+# quiser usar uma chave age já existente antes do "carteiro init").
+recipient = ""
+# Retenção: semanais e mensais mantidos.
+keep_weekly = 4
+keep_monthly = 3
+
+[log]
+# debug, info, warn ou error. Os logs nunca trazem assunto, endereço ou corpo.
+level = "info"
